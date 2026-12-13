@@ -1,0 +1,33 @@
+[project]
+name = "dow-campaign-creator"
+version = "1.0.0"
+description = "DoW campaign creator"
+readme = "README.md"
+license = "LicenseRef-DoW-Fan-NonCommercial"
+requires-python = ">=3.13,<4.0"
+dependencies = [
+    "requests (>=2.34.2,<3.0.0)",
+    "sqlalchemy (>=2.1.9,<3.0.0)",
+    "psycopg[binary] (>=3.3.9,<4.0.0)",
+    "click (>=8.5.1,<9.0.0)",
+    "rich (>=15.0.0,<16.0.0)",
+    "fastapi (>=0.165.0,<0.166.0)",
+    "uvicorn[standard] (>=0.55.0,<0.56.0)",
+]
+
+[tool.poetry]
+package-mode = false
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^9.0.2"
+black = "^26.10.1"
+flake8 = "^7.4.1"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--import-mode=importlib"
+
+[tool.black]
+line-length = 88
+target-version = ["py313"]
