@@ -1,0 +1,13 @@
+code/.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+
+# Keep database configuration in Git, but not runtime database files or backups.
+data/**/*.sqlite3
+data/**/*.sqlite3-*
+data/**/*.sqlite
+data/**/*.sqlite-*
+data/**/*.db
+data/**/*.db-*
+data/backups/
