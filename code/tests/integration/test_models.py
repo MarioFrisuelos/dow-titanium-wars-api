@@ -79,6 +79,29 @@ def test_campaign_relationships(db_client):
         assert participant.faction.name == "Space Marines"
 
 
+def test_duplicate_mission_participant(db_client):
+    """Reject a faction participating twice in the same mission."""
+
+    # Arrange and Act
+    with pytest.raises(IntegrityError):
+        with db_client.session() as session:
+            _, faction, mission, _ = create_campaign_with_participant(session)
+
+            duplicate = MissionParticipant(
+                mission=mission,
+                faction=faction,
+                team_number=2,
+            )
+
+            session.add(duplicate)
+
+    # Assert: rollback removes the original participant too
+    with db_client.session() as session:
+        count = session.scalar(select(func.count()).select_from(MissionParticipant))
+
+    assert count == 0
+
+
 def test_invalid_team_number(db_client):
     """Reject non-positive team numbers."""
 

@@ -34,7 +34,7 @@ class Faction(Base):
     )
 
     """
-    That uniqueness constraint is important 
+    That uniqueness constraint is important
     because it provides database-level protection against duplicate names.
     """
     name: Mapped[str] = mapped_column(
