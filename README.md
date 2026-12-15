@@ -31,12 +31,14 @@ The service starts `uvicorn src.api.app:app --host 0.0.0.0 --port 8000`, publish
 The scripts in `code/scripts/` start with `cd /code`, so they only work inside the container.
 
 ```bash
-# Create all tables (campaign, faction, mission, mission_participant, match_record, leaderboard)
+# Create all tables (campaign, faction, mission, mission_participant, match_record, leaderboard, player)
 docker compose -f docker/docker-compose.yml exec app bash scripts/init_db.sh
 
 # List the tables in the database
 docker compose -f docker/docker-compose.yml exec app bash scripts/inspect_db.sh
 ```
+
+`init_db.sh` also upgrades an existing database: it adds new tables, and adds the columns and indexes that newer models have to tables that already exist (`code/src/db/migrations.py`). It is safe to run again. Make a copy of `data/campaign.db` first.
 
 The script bodies were verified on Python 3.13 against a scratch SQLite database; the `docker compose exec` wrappers are not verified.
 
@@ -46,7 +48,7 @@ The script bodies were verified on Python 3.13 against a scratch SQLite database
 docker compose -f docker/docker-compose.yml exec app python main.py
 ```
 
-The seed scripts are `code/scripts/seed_*.sh` (`seed_all.sh` runs them in order). For opening the database directly, see [docs/SQLITE-ACCESS.md](docs/SQLITE-ACCESS.md).
+The seed scripts are `code/scripts/seed_*.sh` (`seed_all.sh` runs them in order: factions, leaderboard, players, campaigns, missions, participants, match records). For opening the database directly, see [docs/SQLITE-ACCESS.md](docs/SQLITE-ACCESS.md).
 
 ### API documentation
 
@@ -58,7 +60,9 @@ FastAPI generates the endpoint docs from the routers. With the API running, open
 
 Swagger UI and ReDoc load their JavaScript and CSS from a CDN (cdn.jsdelivr.net), so the browser needs internet access for those two pages. `/openapi.json` works offline.
 
-Other endpoints: `GET /` (welcome message), `GET /health`, CRUD under `/api/v1/campaigns`, `/api/v1/factions`, `/api/v1/missions`, `/api/v1/mission-participants` and `/api/v1/match-records`, and `GET /api/v1/leaderboard` (the faction ranking, read only).
+Other endpoints: `GET /` (welcome message), `GET /health`, CRUD under `/api/v1/campaigns`, `/api/v1/factions`, `/api/v1/missions`, `/api/v1/mission-participants`, `/api/v1/match-records` and `/api/v1/players`, and `GET /api/v1/leaderboard` (the faction ranking, read only).
+
+`GET /api/v1/players` accepts `is_active=true|false`, and `limit` and `offset` (without `limit`, every player is returned). `DELETE /api/v1/players/{player_id}` retires the player (`is_active` false) and keeps the row. In the CLI the group is `players` (`cre-player`, `list-players [--active | --inactive]`, `get-player`, `up-player`, `de-player`).
 
 # Domain map
 
@@ -72,6 +76,9 @@ erDiagram
     mission_participant ||--o| match_record : "has result"
     faction ||--|| leaderboard : "ranked as"
     match_record }o..|| leaderboard : "updates on create"
+    faction |o--o{ player : "preferred by"
+    player |o--o{ mission_participant : "plays as"
+    player |o--o{ match_record : "recorded for"
 
     campaign {
         int id PK
@@ -106,14 +113,27 @@ erDiagram
         int id PK
         int mission_id FK
         int faction_id FK
+        int player_id FK
         int team_number
     }
 
     match_record {
         int id PK
         int participant_id FK,UK
+        int player_id FK
         enum result
         datetime recorded_at
+    }
+
+    player {
+        int id PK
+        int preferred_faction_id FK
+        uuid uuid UK
+        string nickname UK
+        string email UK
+        bool is_active
+        datetime created_at
+        datetime updated_at
     }
 
     leaderboard {
@@ -132,6 +152,10 @@ erDiagram
 - Each participant has at most one match record (`participant_id` is unique); it is deleted with the participant.
 - Each faction has exactly one leaderboard row: `leaderboard.faction_id` is a foreign key to `faction.id` (unique, `ON DELETE RESTRICT`), and the API and CLI show the faction's name through it. The rows are created with zeros by the leaderboard fixture (`scripts/seed_leaderboard.sh`, step 2 of `seed_all.sh`), not by the API or CLI.
 - The dotted line is not a foreign key: creating a match record recalculates the leaderboard row of the participant's faction, in `MatchRecordService.create`. Win and loss rates are percentages of matches played (wins + losses + draws), rounded to 2 decimals. The ranking (win rate, then wins, then faction name) and its position are calculated when listed, not stored. Updating or deleting a match record does not change the leaderboard yet.
+- A player can prefer one faction (`preferred_faction_id`, optional, `ON DELETE SET NULL`). Nicknames are unique ignoring case; emails are optional, stored lowercased and unique when set.
+- A mission participant can name the player who played it (`player_id`, optional). A player takes part in a mission only once (`uq_mission_participant_player`). A match record's `player_id` is always its participant's player: the service copies it, and rejects a different one. Changing a participant's player also changes its match record's.
+- Players are not deleted by the app: delete sets `is_active` to false. A retired player cannot be given to a new participant, but existing links stay. Player rows that are linked cannot be removed with SQL either (`ON DELETE RESTRICT`). Existing rows from before the player domain have `player_id` empty.
+- The leaderboard does not use players: it is one row per faction. Player statistics can be calculated from `match_record.player_id`.
 - Enums: `environment_type` = urban, jungle, ice_planet, normal; `status` = pending, completed, draw; `alignment` = imperium, chaos, xenos; `result` = victory, defeat, draw.
 
 ## Core dependencies

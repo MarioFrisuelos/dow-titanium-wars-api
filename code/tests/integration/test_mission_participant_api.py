@@ -54,7 +54,14 @@ class MissionParticipantAPITest(ParticipantTestCase):
         )
 
         self.assertEqual(
-            result, {"id": 3, "mission_id": 2, "faction_id": 3, "team_number": 1}
+            result,
+            {
+                "id": 3,
+                "mission_id": 2,
+                "faction_id": 3,
+                "team_number": 1,
+                "player_id": None,
+            },
         )
 
     def test_create_invalid_input(self):
@@ -91,7 +98,13 @@ class MissionParticipantAPITest(ParticipantTestCase):
     def test_get(self):
         self.assertEqual(
             controller.get_mission_participant(1),
-            {"id": 1, "mission_id": 1, "faction_id": 1, "team_number": 1},
+            {
+                "id": 1,
+                "mission_id": 1,
+                "faction_id": 1,
+                "team_number": 1,
+                "player_id": None,
+            },
         )
 
     def test_get_not_found(self):
@@ -118,7 +131,14 @@ class MissionParticipantAPITest(ParticipantTestCase):
         )
 
         self.assertEqual(
-            result, {"id": 2, "mission_id": 2, "faction_id": 3, "team_number": None}
+            result,
+            {
+                "id": 2,
+                "mission_id": 2,
+                "faction_id": 3,
+                "team_number": None,
+                "player_id": None,
+            },
         )
 
     def test_update_not_found(self):

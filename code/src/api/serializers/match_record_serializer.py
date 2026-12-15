@@ -20,4 +20,5 @@ def match_record_to_dict(
         "participant_id": match_record.participant_id,
         "result": match_record.result.value,
         "recorded_at": recorded_at.isoformat(),
+        "player_id": match_record.player_id,
     }

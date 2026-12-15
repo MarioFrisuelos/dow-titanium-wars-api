@@ -3,6 +3,7 @@ from collections.abc import Sequence
 from rich.table import Table
 from rich.text import Text
 
+from src.cli.display.player_display import player_label
 from src.models.mission_participant import MissionParticipant
 
 
@@ -38,6 +39,12 @@ class MissionParticipantDisplay:
             "Team",
             str(participant.team_number)
             if participant.team_number is not None
+            else "Not specified",
+        )
+        table.add_row(
+            "Player",
+            Text(f"{participant.player.nickname} (ID {participant.player_id})")
+            if participant.player is not None
             else "Not specified",
         )
         table.add_row(
@@ -86,6 +93,12 @@ class MissionParticipantDisplay:
             justify="right",
             no_wrap=True,
         )
+        table.add_column(
+            "Player",
+            max_width=30,
+            overflow="ellipsis",
+            no_wrap=True,
+        )
 
         for participant in participants:
             table.add_row(
@@ -96,6 +109,7 @@ class MissionParticipantDisplay:
                 str(participant.team_number)
                 if participant.team_number is not None
                 else "-",
+                Text(player_label(participant.player)),
             )
 
         return table

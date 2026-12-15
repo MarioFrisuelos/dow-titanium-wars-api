@@ -6,7 +6,7 @@ from src.schemas.campaign_dto import CampaignDTO
 
 
 def test_create_campaign_dto():
-    dto = CampaignDTO.from_create(
+    dto = CampaignDTO.from_dict(
         {
             "name": "  Imperial Crusade  ",
             "description": "  War for Kronus  ",
@@ -21,8 +21,8 @@ def test_create_campaign_dto():
 
 
 def test_campaign_name_required():
-    with pytest.raises(ValueError, match="required"):
-        CampaignDTO.from_create(
+    with pytest.raises(ValueError, match="cannot be empty"):
+        CampaignDTO.from_dict(
             {
                 "name": "   ",
             }
@@ -31,7 +31,7 @@ def test_campaign_name_required():
 
 def test_campaign_name_too_long():
     with pytest.raises(ValueError, match="150"):
-        CampaignDTO.from_create(
+        CampaignDTO.from_dict(
             {
                 "name": "A" * 151,
             }
@@ -40,7 +40,7 @@ def test_campaign_name_too_long():
 
 def test_campaign_invalid_dates():
     with pytest.raises(ValueError, match="end date"):
-        CampaignDTO.from_create(
+        CampaignDTO.from_dict(
             {
                 "name": "Imperial Crusade",
                 "start_at": datetime(2026, 12, 20),
@@ -50,7 +50,7 @@ def test_campaign_invalid_dates():
 
 
 def test_campaign_optional_fields():
-    dto = CampaignDTO.from_create(
+    dto = CampaignDTO.from_dict(
         {
             "name": "Imperial Crusade",
         }
@@ -63,7 +63,7 @@ def test_campaign_optional_fields():
 
 def test_campaign_invalid_date_type():
     with pytest.raises(ValueError, match="start_at"):
-        CampaignDTO.from_create(
+        CampaignDTO.from_dict(
             {
                 "name": "Imperial Crusade",
                 "start_at": 12345,

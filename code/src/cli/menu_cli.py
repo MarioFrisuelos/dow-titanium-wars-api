@@ -12,6 +12,7 @@ def display_menu() -> None:
     click.echo("\tTo display mission participants options >> participants")
     click.echo("\tTo display match records options >> matches")
     click.echo("\tTo display leaderboard options >> leaderboard")
+    click.echo("\tTo display players options >> players")
 
 
     click.echo("\n")

@@ -11,6 +11,7 @@ from src.services.mission_participant_service import MissionParticipantService
 console = Console()
 
 NO_TEAM = "none"
+NO_PLAYER = "none"
 
 
 @click.group(invoke_without_command=True)
@@ -77,12 +78,29 @@ def prompt_participant_data(
         # Let the DTO reject it with the standard message.
         team_number = team_input
 
+    current_player = current.get("player_id")
+
+    player_input = click.prompt(
+        f"Player ID ('{NO_PLAYER}' for no player)",
+        default=str(current_player) if current_player is not None else NO_PLAYER,
+        prompt_suffix=" >> ",
+    ).strip()
+
+    if player_input.lower() == NO_PLAYER:
+        player_id = None
+    elif player_input.isdigit():
+        player_id = int(player_input)
+    else:
+        # Let the DTO reject it with the standard message.
+        player_id = player_input
+
     try:
         return MissionParticipantDTO.from_dict(
             {
                 "mission_id": mission_id,
                 "faction_id": faction_id,
                 "team_number": team_number,
+                "player_id": player_id,
             }
         )
     except ValueError as error:
@@ -223,7 +241,7 @@ def list_participants(mission_id: int) -> None:
 @participants.command(name="up-participant")
 @click.argument("participant_id", type=click.IntRange(min=1))
 def update_participant(participant_id: int) -> None:
-    """Replace the mission, faction and team of a participant."""
+    """Replace the mission, faction, team and player of a participant."""
 
     click.echo("\t++ Update Participant Records ++\n")
 
@@ -247,6 +265,7 @@ def update_participant(participant_id: int) -> None:
                 "mission_id": existing_participant.mission_id,
                 "faction_id": existing_participant.faction_id,
                 "team_number": existing_participant.team_number,
+                "player_id": existing_participant.player_id,
             }
 
         console.print("[cyan]Participant found. Enter updated values.[/cyan]")

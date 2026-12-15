@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from rich.table import Table
 from rich.text import Text
 
+from src.cli.display.player_display import player_label
 from src.models.match_record import MatchRecord
 
 TIME_FORMAT = "%Y-%m-%d %H:%M UTC"
@@ -48,6 +49,12 @@ class MatchRecordDisplay:
         table.add_row("Mission ID", str(participant.mission_id))
         table.add_row("Mission", str(participant.mission.name))
         table.add_row("Faction", Text(participant.faction.name))
+        table.add_row(
+            "Player",
+            Text(f"{match_record.player.nickname} (ID {match_record.player_id})")
+            if match_record.player is not None
+            else "Not specified",
+        )
         table.add_row("Result", match_record.result.value)
         table.add_row("Recorded at", format_recorded_at(match_record.recorded_at))
 
@@ -81,6 +88,12 @@ class MatchRecordDisplay:
             no_wrap=True,
         )
         table.add_column(
+            "Player",
+            max_width=30,
+            overflow="ellipsis",
+            no_wrap=True,
+        )
+        table.add_column(
             "Result",
             no_wrap=True,
         )
@@ -94,6 +107,7 @@ class MatchRecordDisplay:
                 str(match_record.id),
                 str(match_record.participant_id),
                 Text(match_record.participant.faction.name),
+                Text(player_label(match_record.player)),
                 match_record.result.value,
                 format_recorded_at(match_record.recorded_at),
             )

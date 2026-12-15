@@ -61,7 +61,7 @@ Useful settings, then the dot-commands for tables and schema:
 .schema faction
 ```
 
-`.tables` lists `campaign  faction  leaderboard  match_record  mission  mission_participant`. `.schema` prints the `CREATE TABLE` statements; `.schema faction` prints one table.
+`.tables` lists `campaign  faction  leaderboard  match_record  mission  mission_participant  player`. `.schema` prints the `CREATE TABLE` statements; `.schema faction` prints one table.
 
 Run any query from [section 5](#5-example-queries), ending it with `;`. Exit with `.quit` (or `.exit`, or Ctrl+D), then leave the container shell with `exit`.
 
@@ -156,8 +156,9 @@ The tables, from `code/src/models/`:
 | `faction` | `id`, `uuid`, `name` (unique), `description`, `alignment` | `alignment` is `imperium`, `chaos` or `xenos`. Filled by the seed; read-only in the app. |
 | `campaign` | `id`, `uuid`, `name`, `description`, `created_at`, `start_at`, `ends_at` | Check: `ends_at >= start_at` when both are set. |
 | `mission` | `id`, `campaign_id`, `name`, `description_objective`, `sequence_number`, `environment_type`, `status`, `outcome_description` | `environment_type`: `urban`, `jungle`, `ice_planet`, `normal`. `status`: `pending`, `completed`, `draw`. Several missions can share a `sequence_number` (branches). |
-| `mission_participant` | `id`, `mission_id`, `faction_id`, `team_number` | One row per faction per mission (unique pair). `team_number` is empty or 1 and up. |
-| `match_record` | `id`, `participant_id` (unique), `result`, `recorded_at` | `result`: `victory`, `defeat`, `draw`. At most one per participant. |
+| `mission_participant` | `id`, `mission_id`, `faction_id`, `team_number`, `player_id` | One row per faction per mission (unique pair). `team_number` is empty or 1 and up. `player_id` is empty or a player, at most once per mission. |
+| `match_record` | `id`, `participant_id` (unique), `result`, `recorded_at`, `player_id` | `result`: `victory`, `defeat`, `draw`. At most one per participant. `player_id` is always the participant's player (or empty). |
+| `player` | `id`, `uuid`, `nickname`, `email` (unique), `preferred_faction_id`, `is_active`, `created_at`, `updated_at` | Nickname unique ignoring case (`uq_player_nickname_lower`). Email stored lowercased. `is_active` is `1` or `0`; the app retires players instead of deleting them. |
 | `leaderboard` | `id`, `faction_id` (unique), `total_wins`, `total_losses`, `win_rate`, `loss_rate`, `last_updated` | One row per faction, created with zeros by the leaderboard seed. Recalculated by the app when a match record is created. Rates are percentages (0 to 100, 2 decimals) of matches played, where draws count as played. The ranking position is not stored. |
 
 How values are stored, which matters when you write `WHERE` clauses:
@@ -271,6 +272,39 @@ WHERE r.id IS NULL
 ORDER BY p.mission_id, p.id;
 ```
 
+### Players
+
+Every player, with the faction they prefer:
+
+```sql
+SELECT pl.id, pl.nickname, pl.email, f.name AS preferred_faction, pl.is_active
+FROM player AS pl
+LEFT JOIN faction AS f ON f.id = pl.preferred_faction_id
+ORDER BY pl.id;
+```
+
+Results per player (only participants with a player count):
+
+```sql
+SELECT pl.nickname,
+       SUM(r.result = 'victory') AS victories,
+       SUM(r.result = 'defeat') AS defeats,
+       SUM(r.result = 'draw') AS draws
+FROM match_record AS r
+JOIN player AS pl ON pl.id = r.player_id
+GROUP BY pl.id
+ORDER BY victories DESC, pl.nickname;
+```
+
+Match records whose player differs from their participant's (the app never writes these, so this returns no rows):
+
+```sql
+SELECT r.id, r.player_id, p.player_id AS participant_player_id
+FROM match_record AS r
+JOIN mission_participant AS p ON p.id = r.participant_id
+WHERE r.player_id IS NOT p.player_id;
+```
+
 ### Leaderboard
 
 The ranking in the same order as the app (win rate, then wins, then faction name A to Z), with the position the API and CLI show:
@@ -323,7 +357,7 @@ The new rows start at zero, so match records that already exist are not counted 
 ## 6. Before you change data by hand
 
 - **Foreign keys are off by default in a raw SQLite connection.** The app turns them on for each of its own connections (`PRAGMA foreign_keys=ON` in `code/src/db/sqlite_client.py`), but `sqlite3` and `python -m sqlite3` do not. Without it, deleting a campaign leaves its missions behind instead of cascading, and a participant can point at a faction that does not exist. Run `PRAGMA foreign_keys = ON;` first in every session where you write.
-- Prefer the CLI or API for changes: they also apply the validation in the DTOs and services (for example, a faction can take part in a mission only once, and a participant has at most one match record).
+- Prefer the CLI or API for changes: they also apply the validation in the DTOs and services (for example, a faction can take part in a mission only once, a participant has at most one match record, and a match record's player matches its participant's).
 - Make a copy first: `cp data/campaign.db data/campaign.backup.db` on your machine. `.gitignore` already ignores `*.db` files under `data/`.
 
 ## Verification

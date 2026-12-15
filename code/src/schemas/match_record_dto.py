@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from src.models.enums import MatchResult
 from src.schemas.base_dto import BaseDTO
+from src.schemas.player_dto import parse_optional_player_id
 
 RESULT_VALUES = ", ".join(result.value for result in MatchResult)
 
@@ -12,6 +13,7 @@ class MatchRecordDTO(BaseDTO):
     participant_id: int
     result: MatchResult
     recorded_at: datetime | None = None
+    player_id: int | None = None
 
     @classmethod
     def from_dict(
@@ -53,8 +55,12 @@ class MatchRecordDTO(BaseDTO):
             else:
                 recorded_at = recorded_at.astimezone(timezone.utc)
 
+        # Player is optional: None takes the participant's player.
+        player_id = parse_optional_player_id(values.get("player_id"))
+
         return cls(
             participant_id=participant_id,
             result=result,
             recorded_at=recorded_at,
+            player_id=player_id,
         )
