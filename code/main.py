@@ -20,6 +20,8 @@ from src.cli.match_record_cli import matches
 
 from src.cli.leaderboard_cli import leaderboard
 
+from src.cli.player_cli import players
+
 @click.group()
 def cli() -> None:
     """Main application CLI."""
@@ -35,6 +37,7 @@ cli.add_command(factions)
 cli.add_command(participants)
 cli.add_command(matches)
 cli.add_command(leaderboard)
+cli.add_command(players)
 
 
 def interactive_cli():

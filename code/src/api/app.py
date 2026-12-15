@@ -10,6 +10,7 @@ from src.api.controllers.mission_controller import router as mission_router
 from src.api.controllers.mission_participant_controller import router as mission_participant_router
 from src.api.controllers.match_record_controller import router as match_record_router
 from src.api.controllers.leaderboard_controller import router as leaderboard_router
+from src.api.controllers.player_controller import router as player_router
 
 
 logger = logging.getLogger(__name__)
@@ -60,6 +61,11 @@ app.include_router(
 
 app.include_router(
     leaderboard_router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    player_router,
     prefix="/api/v1",
 )
 
