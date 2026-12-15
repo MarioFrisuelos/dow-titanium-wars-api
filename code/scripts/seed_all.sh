@@ -10,27 +10,31 @@ echo "  Dawn of War - Database Seeding"
 echo "======================================"
 
 echo
-echo "[1/6] Seeding factions..."
+echo "[1/7] Seeding factions..."
 bash scripts/seed_factions.sh
 
 echo
-echo "[2/6] Seeding leaderboard..."
+echo "[2/7] Seeding leaderboard..."
 bash scripts/seed_leaderboard.sh
 
 echo
-echo "[3/6] Seeding campaigns..."
+echo "[3/7] Seeding players..."
+bash scripts/seed_players.sh
+
+echo
+echo "[4/7] Seeding campaigns..."
 bash scripts/seed_campaigns.sh
 
 echo
-echo "[4/6] Seeding missions..."
+echo "[5/7] Seeding missions..."
 bash scripts/seed_missions.sh
 
 echo
-echo "[5/6] Seeding mission participants..."
+echo "[6/7] Seeding mission participants..."
 bash scripts/seed_participants.sh
 
 echo
-echo "[6/6] Seeding match records..."
+echo "[7/7] Seeding match records..."
 bash scripts/seed_match_records.sh
 
 echo

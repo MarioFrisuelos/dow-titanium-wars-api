@@ -524,7 +524,7 @@ PRAGMA integrity_check;
 - SQL statements normally end with `;`.
 - SQLite CLI and SQLAlchemy can access the same database file.
 - SQLAlchemy ORM models do not automatically create tables; use migrations or an explicit schema initialization process.
-- `Base.metadata.create_all()` creates missing tables but does not migrate existing tables.
+- `Base.metadata.create_all()` creates missing tables but does not migrate existing tables. `scripts/init_db.sh` runs `upgrade_schema()` (`src/db/migrations.py`), which also adds the newer columns and indexes (for example `player_id` on `mission_participant` and `match_record`) to an existing database.
 - Alembic is recommended for managing schema changes as the project evolves.
 - For PostgreSQL migration, keep SQLAlchemy models portable and avoid SQLite-specific SQL in application business logic.
 
@@ -559,7 +559,9 @@ sqlite3 -header -box /data/campaign.db \
    UNION ALL
    SELECT 'campaign', COUNT(*) FROM campaign
    UNION ALL
-   SELECT 'mission', COUNT(*) FROM mission;"
+   SELECT 'mission', COUNT(*) FROM mission
+   UNION ALL
+   SELECT 'player', COUNT(*) FROM player;"
 
 sqlite3 -header -box /data/campaign.db \
   "SELECT
