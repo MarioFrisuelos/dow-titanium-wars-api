@@ -15,6 +15,7 @@ from .enums import MatchResult
 
 if TYPE_CHECKING:
     from .mission_participant import MissionParticipant
+    from .player import Player
 
 
 class MatchRecord(Base):
@@ -32,6 +33,13 @@ class MatchRecord(Base):
         ),
         unique=True,
         nullable=False,
+    )
+
+    # Optional: always the same player as the participant's.
+    player_id: Mapped[int | None] = mapped_column(
+        ForeignKey("player.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
     )
 
     result: Mapped[MatchResult] = mapped_column(
@@ -55,3 +63,5 @@ class MatchRecord(Base):
     participant: Mapped[MissionParticipant] = relationship(
         back_populates="match_record",
     )
+
+    player: Mapped[Player | None] = relationship()

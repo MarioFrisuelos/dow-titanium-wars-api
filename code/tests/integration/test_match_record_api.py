@@ -64,6 +64,7 @@ class MatchRecordAPITest(MatchRecordTestCase):
                 "participant_id": 2,
                 "result": "defeat",
                 "recorded_at": "2026-01-01T12:00:00+00:00",
+                "player_id": None,
             },
         )
 
@@ -117,6 +118,7 @@ class MatchRecordAPITest(MatchRecordTestCase):
                 "participant_id": 1,
                 "result": "victory",
                 "recorded_at": "2026-01-01T12:00:00+00:00",
+                "player_id": None,
             },
         )
 
@@ -178,6 +180,7 @@ class MatchRecordAPITest(MatchRecordTestCase):
                 "participant_id": 3,
                 "result": "draw",
                 "recorded_at": "2026-01-01T12:00:00+00:00",
+                "player_id": None,
             },
         )
 

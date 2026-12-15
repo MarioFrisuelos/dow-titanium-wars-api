@@ -28,9 +28,9 @@ class MissionParticipantCLITest(ParticipantTestCase):
         self.assertEqual(result.exit_code, 0)
         self.assertIn("list-participants", result.output)
 
-    # Create: prompts are mission ID, faction ID, team number.
+    # Create: prompts are mission ID, faction ID, team number, player ID.
     def test_create(self):
-        result = self.invoke(["cre-participant"], "2\n3\n4\n")
+        result = self.invoke(["cre-participant"], "2\n3\n4\n\n")
 
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("Participant created successfully", result.output)
@@ -38,7 +38,7 @@ class MissionParticipantCLITest(ParticipantTestCase):
         self.assertEqual(self.count(MissionParticipant), 3)
 
     def test_create_without_team(self):
-        result = self.invoke(["cre-participant"], "2\n3\nnone\n")
+        result = self.invoke(["cre-participant"], "2\n3\nnone\nnone\n")
 
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("Not specified", result.output)
@@ -50,19 +50,19 @@ class MissionParticipantCLITest(ParticipantTestCase):
         self.assertIn("Mission with ID 999 does not exist.", result.output)
 
     def test_create_nonexistent_faction(self):
-        result = self.invoke(["cre-participant"], f"1\n{MISSING_ID}\n1\n")
+        result = self.invoke(["cre-participant"], f"1\n{MISSING_ID}\n1\n\n")
 
         self.assertEqual(result.exit_code, 1)
         self.assertIn("Faction with ID 999 does not exist.", result.output)
 
     def test_create_duplicate(self):
-        result = self.invoke(["cre-participant"], "1\n1\n1\n")
+        result = self.invoke(["cre-participant"], "1\n1\n1\n\n")
 
         self.assertEqual(result.exit_code, 1)
         self.assertIn("already takes part", result.output)
 
     def test_create_invalid_team(self):
-        result = self.invoke(["cre-participant"], "1\n3\nblue\n")
+        result = self.invoke(["cre-participant"], "1\n3\nblue\n\n")
 
         self.assertEqual(result.exit_code, 1)
         self.assertIn("Team number must be a positive integer.", result.output)
@@ -114,7 +114,7 @@ class MissionParticipantCLITest(ParticipantTestCase):
 
     # Update: Enter keeps the existing value.
     def test_update(self):
-        result = self.invoke(["up-participant", "2"], "2\n3\nnone\n")
+        result = self.invoke(["up-participant", "2"], "2\n3\nnone\n\n")
 
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("Participant updated successfully", result.output)
@@ -128,7 +128,7 @@ class MissionParticipantCLITest(ParticipantTestCase):
             )
 
     def test_update_keeps_defaults(self):
-        result = self.invoke(["up-participant", "1"], "\n\n\n")
+        result = self.invoke(["up-participant", "1"], "\n\n\n\n")
 
         self.assertEqual(result.exit_code, 0, result.output)
 
@@ -146,19 +146,19 @@ class MissionParticipantCLITest(ParticipantTestCase):
         self.assertIn("Participant with ID 999 does not exist.", result.output)
 
     def test_update_nonexistent_mission(self):
-        result = self.invoke(["up-participant", "1"], f"{MISSING_ID}\n\n\n")
+        result = self.invoke(["up-participant", "1"], f"{MISSING_ID}\n\n\n\n")
 
         self.assertEqual(result.exit_code, 1)
         self.assertIn("Mission with ID 999 does not exist.", result.output)
 
     def test_update_duplicate(self):
-        result = self.invoke(["up-participant", "2"], "1\n1\n\n")
+        result = self.invoke(["up-participant", "2"], "1\n1\n\n\n")
 
         self.assertEqual(result.exit_code, 1)
         self.assertIn("already takes part", result.output)
 
     def test_update_invalid_team(self):
-        result = self.invoke(["up-participant", "1"], "\n\n0\n")
+        result = self.invoke(["up-participant", "1"], "\n\n0\n\n")
 
         self.assertEqual(result.exit_code, 1)
         self.assertIn("Team number must be a positive integer.", result.output)

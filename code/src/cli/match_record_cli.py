@@ -42,6 +42,8 @@ def prompt_match_record_data(
     When current is supplied, its values are used as defaults.
     The recorded time is not prompted for: the service sets it on
     create and keeps it on update.
+    The player is not prompted for either: the service takes the
+    participant's player.
     """
 
     current = current or {}
@@ -106,6 +108,11 @@ def create_match() -> None:
                 f"{existing_participant.faction.name} "
                 f"in {existing_participant.mission.name}"
             )
+
+            if existing_participant.player is not None:
+                participant_label += (
+                    f", played by {existing_participant.player.nickname}"
+                )
 
         console.print(f"\n[green]Participant found:[/green] {participant_label}\n")
 

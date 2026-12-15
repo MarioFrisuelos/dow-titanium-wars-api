@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from src.models.campaign import Campaign
-from src.repositories.campaign import CampaignRepository
+from src.repositories.campaign_repository import CampaignRepository
 
 
 def test_add_campaign(db_client):

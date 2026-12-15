@@ -39,6 +39,20 @@ class MissionParticipantRepository(BaseRepository[MissionParticipant]):
 
         return self.session.scalar(statement)
 
+    def get_by_mission_and_player(
+        self,
+        mission_id: int,
+        player_id: int,
+    ) -> MissionParticipant | None:
+        """Find the participant of a player in a mission, if any."""
+
+        statement = select(MissionParticipant).where(
+            MissionParticipant.mission_id == mission_id,
+            MissionParticipant.player_id == player_id,
+        )
+
+        return self.session.scalar(statement)
+
     def list_all(self) -> list[MissionParticipant]:
         """Retrieve all records, ordered by ID."""
         statement = select(self.model).order_by(self.model.id)

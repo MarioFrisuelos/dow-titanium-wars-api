@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from src.schemas.base_dto import BaseDTO
+from src.schemas.player_dto import parse_optional_player_id
 
 
 @dataclass(frozen=True)
@@ -8,6 +9,7 @@ class MissionParticipantDTO(BaseDTO):
     mission_id: int
     faction_id: int
     team_number: int | None
+    player_id: int | None = None
 
     @classmethod
     def from_dict(
@@ -34,8 +36,12 @@ class MissionParticipantDTO(BaseDTO):
         ):
             raise ValueError("Team number must be a positive integer.")
 
+        # Player is optional: None means no player linked.
+        player_id = parse_optional_player_id(values.get("player_id"))
+
         return cls(
             mission_id=mission_id,
             faction_id=faction_id,
             team_number=team_number,
+            player_id=player_id,
         )

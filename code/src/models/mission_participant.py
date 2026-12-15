@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import (
     CheckConstraint,
     ForeignKey,
+    Index,
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -15,6 +16,7 @@ if TYPE_CHECKING:
     from .mission import Mission
     from .faction import Faction
     from .match_record import MatchRecord
+    from .player import Player
 
 
 class MissionParticipant(Base):
@@ -29,6 +31,15 @@ class MissionParticipant(Base):
         CheckConstraint(
             "team_number IS NULL OR team_number >= 1",
             name="ck_participant_team_positive",
+        ),
+        # A player takes part in a mission only once. An index, not a
+        # table constraint, so existing SQLite databases can add it.
+        # NULL player IDs never conflict.
+        Index(
+            "uq_mission_participant_player",
+            "mission_id",
+            "player_id",
+            unique=True,
         ),
     )
 
@@ -48,6 +59,13 @@ class MissionParticipant(Base):
         index=True,
     )
 
+    # Optional: who played this faction in the mission.
+    player_id: Mapped[int | None] = mapped_column(
+        ForeignKey("player.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+
     team_number: Mapped[int | None] = mapped_column(
         nullable=True,
     )
@@ -59,6 +77,8 @@ class MissionParticipant(Base):
     faction: Mapped[Faction] = relationship(
         back_populates="participants",
     )
+
+    player: Mapped[Player | None] = relationship()
 
     match_record: Mapped[MatchRecord | None] = relationship(
         back_populates="participant",

@@ -26,16 +26,28 @@ class MatchRecordService(CRUDActions[MatchRecordDTO, MatchRecord]):
         self,
         data: MatchRecordDTO,
         match_record_id: int | None = None,
-    ) -> None:
-        """Check the participant exists and has no other match record.
+    ) -> int | None:
+        """Check the participant exists and has no other match record, and
+        that the player, if given, is the participant's player.
 
         match_record_id is the record being updated, so it does not
         count as a duplicate of itself.
+        Returns the player ID to store: the participant's player.
         """
 
-        if self.participant_repository.get_by_id(data.participant_id) is None:
+        participant = self.participant_repository.get_by_id(data.participant_id)
+
+        if participant is None:
             raise ValueError(
                 f"Participant with ID {data.participant_id} does not exist."
+            )
+
+        # The participant was checked when its player was linked, so the
+        # player exists; a player retired since then keeps its records.
+        if data.player_id is not None and data.player_id != participant.player_id:
+            raise ValueError(
+                f"Player with ID {data.player_id} is not the player of "
+                f"participant {data.participant_id}."
             )
 
         existing = self.repository.get_by_participant_id(data.participant_id)
@@ -46,6 +58,8 @@ class MatchRecordService(CRUDActions[MatchRecordDTO, MatchRecord]):
                 "already has a match record."
             )
 
+        return participant.player_id
+
     def create(self, data: MatchRecordDTO) -> MatchRecord:
         """Record the result of an existing participant.
 
@@ -54,12 +68,13 @@ class MatchRecordService(CRUDActions[MatchRecordDTO, MatchRecord]):
         the same transaction.
         """
 
-        self._validate_references(data)
+        player_id = self._validate_references(data)
 
         match_record = MatchRecord(
             participant_id=data.participant_id,
             result=data.result,
             recorded_at=data.recorded_at or datetime.now(timezone.utc),
+            player_id=player_id,
         )
 
         match_record = self.repository.add(match_record)
@@ -113,10 +128,14 @@ class MatchRecordService(CRUDActions[MatchRecordDTO, MatchRecord]):
         if match_record is None:
             return None
 
-        self._validate_references(data, match_record_id=match_record_id)
+        player_id = self._validate_references(
+            data,
+            match_record_id=match_record_id,
+        )
 
         match_record.participant_id = data.participant_id
         match_record.result = data.result
+        match_record.player_id = player_id
 
         if data.recorded_at is not None:
             match_record.recorded_at = data.recorded_at
